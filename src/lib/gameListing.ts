@@ -79,5 +79,8 @@ export enum spordlePageLeagues {
     LQHF = 8508,
     LHEQF = 9176,
     LRLSL = 5956,
-    LHGM = 6082
+    LHGM = 6082,
+    DDO_M15_Tournament = 8083,
+    DDO_M11_M17_Tournament = 8081,
+    PFDS_Tournament = 8080,
 };
