@@ -16,17 +16,18 @@ function FilterLabel({
 }
 
 function QuickFilters({
-    homeLocations, selectAll, selectNone, selectHome
+    homeLocations, disabled, selectAll, selectNone, selectHome
 }: {
     homeLocations: boolean;
+    disabled: boolean;
     selectAll: () => void;
     selectNone: () => void;
     selectHome: () => void;
 }) {
     return <div className="text-center mb-3">
-        {homeLocations ? <Button color={"alternative"} size="sm" className="inline-flex" onClick={selectHome}>Select Zone Locations</Button> : <></>}
-        <Button color={"alternative"} size="sm" className="inline-flex" onClick={selectAll}>Select All</Button>
-        <Button color={"alternative"} size="sm" className="inline-flex" onClick={selectNone}>Select None</Button>
+        {homeLocations ? <Button color={"alternative"} size="sm" className="inline-flex" disabled={disabled} onClick={selectHome}>Select Zone Locations</Button> : <></>}
+        <Button color={"alternative"} size="sm" className="inline-flex" disabled={disabled} onClick={selectAll}>Select All</Button>
+        <Button color={"alternative"} size="sm" className="inline-flex" disabled={disabled} onClick={selectNone}>Select None</Button>
     </div>;
 }
 
@@ -34,7 +35,7 @@ export default function Filters() {
     const contextValues = useContext(GameListingContext);
     if (!contextValues) return;
 
-    const { homeLocations, locations, checked, selectAll, selectNone, selectHome, handleToggle } = contextValues;
+    const { homeLocations, locations, isChecked, filtersReady, selectAll, selectNone, selectHome, handleToggle } = contextValues;
 
     return <div className="collapse collapse-arrow border-gray-300 dark:border-gray-700 dark:bg-gray-900 shadow-sm dark:shadow-none border my-4">
         <input type="checkbox" />
@@ -48,21 +49,31 @@ export default function Filters() {
             <fieldset className="fieldset bg-gray-50 border-gray-200 dark:bg-gray-800 dark:border-gray-700 rounded-md max-w-md border p-4 max-h-[20rem] overflow-y-scroll">
                 <legend className="fieldset-legend text-gray-600 dark:text-gray-300 px-1">Location</legend>
 
-                <QuickFilters homeLocations={homeLocations.length != 0} selectAll={selectAll} selectHome={selectHome} selectNone={selectNone} />
+                <QuickFilters homeLocations={!filtersReady || homeLocations.length != 0}disabled={!filtersReady} selectAll={selectAll} selectHome={selectHome} selectNone={selectNone} />
 
                 {
-                    // Home locations, if any
-                    homeLocations.map(location => <FilterLabel key={location} location={location} checked={checked[location]} onToggle={handleToggle} />
-                    )}
+                    !filtersReady ? (
+                        // Locations are only known once all games have loaded
+                        <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                            <span className="loading loading-spinner loading-sm" />
+                            Loading locations…
+                        </div>
+                    ) : <>
+                        {
+                            // Home locations, if any
+                            homeLocations.map(location => <FilterLabel key={location} location={location} checked={isChecked(location)} onToggle={handleToggle} />
+                            )}
 
-                {
-                    // Show divider only if there are home and other locations
-                    homeLocations.length && locations.length ? <hr className="border-gray-300 dark:border-gray-700 my-3" /> : <></>}
+                        {
+                            // Show divider only if there are home and other locations
+                            homeLocations.length && locations.length ? <hr className="border-gray-300 dark:border-gray-700 my-3" /> : <></>}
 
-                {
-                    // Other locations, if any
-                    locations.map(location => <FilterLabel key={location} location={location} checked={checked[location]} onToggle={handleToggle} />
-                    )}
+                        {
+                            // Other locations, if any
+                            locations.map(location => <FilterLabel key={location} location={location} checked={isChecked(location)} onToggle={handleToggle} />
+                            )}
+                    </>
+                }
             </fieldset>
         </div>
     </div>

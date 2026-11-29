@@ -3,9 +3,9 @@
 import { InternalTimeSelector, timeSelectorOptions } from "@/lib/timeSelector";
 import { Button, ButtonGroup } from "flowbite-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { startTransition, useOptimistic } from "react";
+import { TransitionStartFunction, useOptimistic } from "react";
 
-export default function TimeSelector({ active }: { active: InternalTimeSelector }) {
+export default function TimeSelector({ active, startTransition }: { active: InternalTimeSelector, startTransition: TransitionStartFunction }) {
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -14,7 +14,7 @@ export default function TimeSelector({ active }: { active: InternalTimeSelector 
     return <div className="flex justify-center mb-5">
         <ButtonGroup>
             {
-                Object.entries(timeSelectorOptions).map(([key, text]) => 
+                Object.entries(timeSelectorOptions).map(([key, text]) =>
                     <Button
                         key={key}
                         color={key == oActive ? "default" : "alternative"}
