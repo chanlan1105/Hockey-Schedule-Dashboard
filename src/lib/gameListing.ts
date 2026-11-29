@@ -84,3 +84,13 @@ export enum spordlePageLeagues {
     DDO_M11_M17_Tournament = 8081,
     PFDS_Tournament = 8080,
 };
+
+const homeLocationRegex = /^cc-ddo-[1-3]$|^pierrefonds-[1-4]$|^v-lecavalier$/i;
+
+/**
+ * @param location The location name
+ * @returns true if the location is one of the zone (home) locations
+ */
+export function isHomeLocation(location: string) {
+    return homeLocationRegex.test(location);
+}
