@@ -165,32 +165,36 @@ async function fetchScoresheets(timeSelector: InternalTimeSelector, tournaments:
 function spordleDateRange(timeSelector: InternalTimeSelector) {
     const dateFilter = [];
 
+    // All date math is done in Eastern time (Toronto), since the season and the games are
+    // scheduled by Toronto wall-clock dates, not UTC
+    const now = dayjs().tz("America/Toronto");
+
     // Adjust Spordle filter based on currently selected timeSelector
     if (timeSelector == "last7") {
-        dateFilter[0] = dayjs().subtract(7, "day").format("YYYY-MM-DD");
-        dateFilter[1] = dayjs().format("YYYY-MM-DD");
+        dateFilter[0] = now.subtract(7, "day").format("YYYY-MM-DD");
+        dateFilter[1] = now.format("YYYY-MM-DD");
     }
     else if (timeSelector == "all") {
         // Check if we are in the second half of the season (April or earlier). If this is the
         // case, then we need to roll back the date to the previous year
-        dateFilter[0] = dayjs().subtract(dayjs().get("month") <= 3 ? 1 : 0, "year").set("month", 7).set("date", 1).format("YYYY-MM-DD");
+        dateFilter[0] = now.subtract(now.get("month") <= 3 ? 1 : 0, "year").set("month", 7).set("date", 1).format("YYYY-MM-DD");
 
         // Also, if we are NOT in the second half of the season (April or earlier), then we
         // need to roll forward the end date to the next year
-        dateFilter[1] = dayjs().add(dayjs().get("month") <= 4 ? 0 : 1, "year").set("month", 3).set("date", 30).format("YYYY-MM-DD");
+        dateFilter[1] = now.add(now.get("month") <= 4 ? 0 : 1, "year").set("month", 3).set("date", 30).format("YYYY-MM-DD");
     }
     else {
         // Set the start date to today.
-        dateFilter[0] = dayjs().format("YYYY-MM-DD");
+        dateFilter[0] = now.format("YYYY-MM-DD");
 
         if (timeSelector == "today")
-            dateFilter[1] = dayjs().format("YYYY-MM-DD");
+            dateFilter[1] = now.format("YYYY-MM-DD");
         else if (timeSelector == "next7")
-            dateFilter[1] = dayjs().add(7, "days").format("YYYY-MM-DD");
+            dateFilter[1] = now.add(7, "days").format("YYYY-MM-DD");
         else if (timeSelector == "next30")
-            dateFilter[1] = dayjs().add(30, "days").format("YYYY-MM-DD");
+            dateFilter[1] = now.add(30, "days").format("YYYY-MM-DD");
         else if (timeSelector == "nextall")
-            dateFilter[1] = dayjs().add(dayjs().get("month") <= 4 ? 0 : 1, "year").set("month", 3).set("date", 30).format("YYYY-MM-DD");
+            dateFilter[1] = now.add(now.get("month") <= 4 ? 0 : 1, "year").set("month", 3).set("date", 30).format("YYYY-MM-DD");
     }
 
     return dateFilter;
