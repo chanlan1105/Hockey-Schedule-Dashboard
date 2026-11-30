@@ -31,10 +31,21 @@ export interface GameDataFields {
     divisionName: string,
     levelName: string,
     locationName: string,
+    /** The city of the arena, if known */
+    locationCity?: string,
     awayTeamName: string,
     homeTeamName: string,
     tournamentId?: scoresheetsTournaments
     leagueId?: spordlePageLeagues
+}
+
+/**
+ * A location, as displayed in the location filter
+ */
+export interface LocationInfo {
+    name: string,
+    /** The city of the arena, if known */
+    city?: string
 }
 
 /**
@@ -93,4 +104,26 @@ const homeLocationRegex = /^cc-ddo-[1-3]$|^pierrefonds-[1-4]$|^v-lecavalier$/i;
  */
 export function isHomeLocation(location: string) {
     return homeLocationRegex.test(location);
+}
+
+/**
+ * @returns The displayed category of a game, ex. `M11 B` or `M18 AA F.`
+ */
+export function formatCategory(divisionName: string, levelName: string) {
+    return `${divisionName.replace("oins de ", "").replace(" ans", "")} ${levelName}`;
+}
+
+/**
+ * Splits a category into its division and class, ex. `M18 AA F.` → `["M18", "AA F."]`
+ */
+export function splitCategory(category: string): [string, string] {
+    const i = category.indexOf(" ");
+    return i == -1 ? [category, ""] : [category.slice(0, i), category.slice(i + 1)];
+}
+
+/**
+ * Normalizes a string for searching: lowercase, with accents removed (`Montréal` → `montreal`)
+ */
+export function normalizeSearch(s: string) {
+    return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }

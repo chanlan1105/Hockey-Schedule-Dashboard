@@ -1,6 +1,6 @@
 "use client";
 
-import { GameEntryOptions, FlatGameDataFields } from "@/lib/gameListing";
+import { GameEntryOptions, FlatGameDataFields, formatCategory, LocationInfo } from "@/lib/gameListing";
 import GameListingContext from "@/context/GameListingContext";
 import { Table, TableHead, TableRow, TableHeadCell, TableBody, TableCell } from "flowbite-react";
 import { ReactNode, useContext, useEffect } from "react";
@@ -60,17 +60,19 @@ export function GameRows({ gameDataJSON }: { gameDataJSON: FlatGameDataFields[] 
     const contextValues = useContext(GameListingContext);
     if (!contextValues) return;
 
-    const { isChecked } = contextValues;
+    const { isLocationChecked, isCategoryChecked } = contextValues;
 
     return <>
         {
-            gameDataJSON.map(({ id, flat_date, flat_time, gameNumber, divisionName, levelName, locationName, homeTeamName, awayTeamName, tournamentId, leagueId }) =>
-                isChecked(locationName) ? (
+            gameDataJSON.map(({ id, flat_date, flat_time, gameNumber, divisionName, levelName, locationName, homeTeamName, awayTeamName, tournamentId, leagueId }) => {
+                const category = formatCategory(divisionName, levelName);
+
+                return isLocationChecked(locationName) && isCategoryChecked(category) ? (
                     <GameEntry
                         key={`${id ?? tournamentId ?? leagueId}-${divisionName}-${levelName}-${gameNumber}`}
                         datetime={<>{flat_date}<br />{flat_time}</>}
                         gameNum={gameNumber}
-                        category={`${divisionName.replace("oins de ", "").replace(" ans", "")} ${levelName}`}
+                        category={category}
                         location={locationName}
                         visitor={awayTeamName}
                         local={homeTeamName}
@@ -88,8 +90,8 @@ export function GameRows({ gameDataJSON }: { gameDataJSON: FlatGameDataFields[] 
                             </a>
                         ) : null}
                     />
-                ) : null
-            )
+                ) : null;
+            })
         }
     </>;
 }
@@ -97,12 +99,12 @@ export function GameRows({ gameDataJSON }: { gameDataJSON: FlatGameDataFields[] 
 /**
  * Rendered by the last chunk of games. Reports the complete list of locations to the shell.
  */
-export function LoadComplete({ timeSelector, locations }: { timeSelector: string, locations: string[] }) {
+export function LoadComplete({ timeSelector, locations, categories }: { timeSelector: string, locations: LocationInfo[], categories: string[] }) {
     const onLoaded = useContext(GameListingContext)?.onLoaded;
 
     useEffect(() => {
-        onLoaded?.(timeSelector, locations);
-    }, [onLoaded, timeSelector, locations]);
+        onLoaded?.(timeSelector, locations, categories);
+    }, [onLoaded, timeSelector, locations, categories]);
 
     return null;
 }

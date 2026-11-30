@@ -1,4 +1,4 @@
-import { FlatGameDataFields, GameDataFields, ScoresheetsAPI_Fields, scoresheetsTournaments, spordlePageLeagues } from "@/lib/gameListing";
+import { FlatGameDataFields, formatCategory, GameDataFields, LocationInfo, ScoresheetsAPI_Fields, scoresheetsTournaments, spordlePageLeagues } from "@/lib/gameListing";
 import { API_timeSelector, InternalTimeSelector } from "@/lib/timeSelector";
 import { Suspense } from "react";
 import { GameRows, LoadComplete, SkeletonRows } from "./GameTable";
@@ -223,7 +223,7 @@ async function fetchSpordleWindow(dateRange: string[], leagues: spordlePageLeagu
         // Only include the fields that are used below, to keep the response small.
         // (Note: a top-level `fields` filter makes the API return an error)
         include: [
-            { relation: "surface", scope: { fields: ["id", "alias", "name", "venueId"], include: [{ relation: "venue", scope: { fields: ["id", "name"] } }] } },
+            { relation: "surface", scope: { fields: ["id", "alias", "name", "venueId"], include: [{ relation: "venue", scope: { fields: ["id", "name", "city"] } }] } },
             { relation: "category", scope: { fields: ["id", "i18n", "gender"] } },
             { relation: "homeTeam", scope: { fields: ["id", "shortName"] } },
             { relation: "awayTeam", scope: { fields: ["id", "shortName"] } }
@@ -254,6 +254,7 @@ async function fetchSpordleWindow(dateRange: string[], leagues: spordlePageLeagu
             divisionName: d.category.i18n.fr.name.split(" ")[0],
             levelName: `${d.category.i18n.fr.name.split(" ")[1]}${d.category.gender.toLowerCase() == "female" ? " F." : ""}`,
             locationName: d.surface.alias ?? `${d.surface.venue.name.replace(/ar(e|é)na /i, "")} ${d.surface.name.replace(/glace /i, "")}`,
+            locationCity: d.surface.venue?.city ?? undefined,
             awayTeamName: d.awayTeam?.shortName,
             homeTeamName: d.homeTeam?.shortName,
             leagueId: d.officeId
@@ -300,11 +301,21 @@ async function GameChunk({ sources, timeSelector, index, after }: { sources: Gam
     if (isLast) {
         // All previous windows have already resolved at this point
         const allSpordle = await Promise.all(sources.spordle.slice(0, index + 1));
-        const locations = [...new Set(allSpordle.flat().concat(scoresheets).map(({ locationName }) => locationName))].sort();
+        const allGames = allSpordle.flat().concat(scoresheets);
+
+        // Unique locations, keeping the first known city for each
+        const cities = new Map<string, string | undefined>();
+        allGames.forEach(({ locationName, locationCity }) => {
+            if (!cities.get(locationName)) cities.set(locationName, locationCity);
+        });
+        const locations: LocationInfo[] = [...cities.keys()].sort().map(name => ({ name, city: cities.get(name) }));
+
+        const categories = [...new Set(allGames.map(({ divisionName, levelName }) => formatCategory(divisionName, levelName)))]
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
         return <>
             <GameRows gameDataJSON={games} />
-            <LoadComplete timeSelector={timeSelector} locations={locations} />
+            <LoadComplete timeSelector={timeSelector} locations={locations} categories={categories} />
         </>;
     }
 
