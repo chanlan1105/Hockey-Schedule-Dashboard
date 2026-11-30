@@ -1,6 +1,6 @@
 "use client";
 
-import { isHomeLocation } from "@/lib/gameListing";
+import { isHomeLocation, LocationInfo } from "@/lib/gameListing";
 import { InternalTimeSelector } from "@/lib/timeSelector";
 import { ReactNode, useCallback, useMemo, useState, useTransition } from "react";
 import GameListingContext from "@/context/GameListingContext";
@@ -26,10 +26,13 @@ export default function GameListingShell({ active, children }: { active: Interna
 
     const [filter, setFilter] = useState<LocationFilter>({ preset: "all", overrides: {} });
 
-    /** The complete list of locations, and the time selector it belongs to */
-    const [loaded, setLoaded] = useState<{ key: string, locations: string[] } | null>(null);
+    /** Unchecked categories. Categories not in this set (including ones that appear later) are checked. */
+    const [excludedCategories, setExcludedCategories] = useState<Set<string>>(new Set());
 
-    const isChecked = useCallback((location: string) =>
+    /** The complete list of locations and categories, and the time selector they belong to */
+    const [loaded, setLoaded] = useState<{ key: string, locations: LocationInfo[], categories: string[] } | null>(null);
+
+    const isLocationChecked = useCallback((location: string) =>
         filter.overrides[location] ?? (filter.preset == "all" || (filter.preset == "zone" && isHomeLocation(location)))
     , [filter]);
 
@@ -42,18 +45,37 @@ export default function GameListingShell({ active, children }: { active: Interna
     const selectNone = useCallback(() => setFilter({ preset: "none", overrides: {} }), []);
     const selectHome = useCallback(() => setFilter({ preset: "zone", overrides: {} }), []);
 
-    const onLoaded = useCallback((key: string, locations: string[]) => setLoaded({ key, locations }), []);
+    const isCategoryChecked = useCallback((category: string) => !excludedCategories.has(category), [excludedCategories]);
+
+    const setCategories = useCallback((categories: string[], value: boolean) => {
+        setExcludedCategories(prev => {
+            const next = new Set(prev);
+            categories.forEach(c => value ? next.delete(c) : next.add(c));
+            return next;
+        });
+    }, []);
+
+    const selectAllCategories = useCallback(() => setExcludedCategories(new Set()), []);
+    const selectNoCategories = useCallback(() => setCategories(loaded?.categories ?? [], false), [loaded, setCategories]);
+
+    const onLoaded = useCallback((key: string, locations: LocationInfo[], categories: string[]) => setLoaded({ key, locations, categories }), []);
 
     const filtersReady = !isPending && loaded?.key == active;
 
     const [homeLocations, locations] = useMemo(() => {
-        const split: [string[], string[]] = [[], []];
+        const split: [LocationInfo[], LocationInfo[]] = [[], []];
         if (filtersReady && loaded)
-            loaded.locations.forEach(l => split[isHomeLocation(l) ? 0 : 1].push(l));
+            loaded.locations.forEach(l => split[isHomeLocation(l.name) ? 0 : 1].push(l));
         return split;
     }, [filtersReady, loaded]);
 
-    return <GameListingContext value={{ isChecked, handleToggle, selectAll, selectNone, selectHome, homeLocations, locations, filtersReady, onLoaded }}>
+    const categories = filtersReady && loaded ? loaded.categories : [];
+
+    return <GameListingContext value={{
+        isLocationChecked, handleToggle, selectAll, selectNone, selectHome, homeLocations, locations,
+        isCategoryChecked, setCategories, selectAllCategories, selectNoCategories, categories,
+        filtersReady, onLoaded
+    }}>
         <TimeSelector active={active} startTransition={startTransition} />
 
         {/* FILTERS */}

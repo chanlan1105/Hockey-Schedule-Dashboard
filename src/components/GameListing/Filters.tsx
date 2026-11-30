@@ -1,17 +1,26 @@
 import GameListingContext from "@/context/GameListingContext";
+import { LocationInfo, normalizeSearch, splitCategory } from "@/lib/gameListing";
 import { Button } from "flowbite-react";
-import { useContext } from "react";
+import { ReactNode, useContext, useMemo, useState } from "react";
 
 function FilterLabel({
-    location, checked, onToggle
+    label, checked, indeterminate = false, onToggle
 }: {
-    location: string;
+    label: string;
     checked: boolean;
-    onToggle: (location: string, value: boolean) => void;
+    /** Shows the checkbox as partially checked */
+    indeterminate?: boolean;
+    onToggle: (label: string, value: boolean) => void;
 }) {
     return <label className="label">
-        <input type="checkbox" checked={checked} className="checkbox" onChange={() => onToggle(location, !checked)} />
-        {location}
+        <input
+            type="checkbox"
+            checked={checked}
+            ref={el => { if (el) el.indeterminate = indeterminate; }}
+            className="checkbox"
+            onChange={() => onToggle(label, !checked)}
+        />
+        {label}
     </label>;
 }
 
@@ -22,7 +31,7 @@ function QuickFilters({
     disabled: boolean;
     selectAll: () => void;
     selectNone: () => void;
-    selectHome: () => void;
+    selectHome?: () => void;
 }) {
     return <div className="text-center mb-3">
         {homeLocations ? <Button color={"alternative"} size="sm" className="inline-flex" disabled={disabled} onClick={selectHome}>Select Zone Locations</Button> : <></>}
@@ -31,11 +40,119 @@ function QuickFilters({
     </div>;
 }
 
-export default function Filters() {
-    const contextValues = useContext(GameListingContext);
-    if (!contextValues) return;
+function FilterFieldset({ legend, children }: { legend: string, children: ReactNode }) {
+    return <fieldset className="fieldset bg-gray-50 border-gray-200 dark:bg-gray-800 dark:border-gray-700 rounded-md flex-1 md:max-w-md border p-4 max-h-[20rem] overflow-y-scroll content-start">
+        <legend className="fieldset-legend text-gray-600 dark:text-gray-300 px-1">{legend}</legend>
+        {children}
+    </fieldset>;
+}
 
-    const { homeLocations, locations, isChecked, filtersReady, selectAll, selectNone, selectHome, handleToggle } = contextValues;
+function LoadingMessage({ children }: { children: ReactNode }) {
+    // Filter options are only known once all games have loaded
+    return <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
+        <span className="loading loading-spinner loading-sm" />
+        {children}
+    </div>;
+}
+
+/**
+ * @returns true if the location's short name or city contains the (normalized) query
+ */
+function matchesSearch({ name, city }: LocationInfo, query: string) {
+    return normalizeSearch(name).includes(query) || (city !== undefined && normalizeSearch(city).includes(query));
+}
+
+function LocationFilter() {
+    const contextValues = useContext(GameListingContext)!;
+    const { homeLocations, locations, isLocationChecked, filtersReady, selectAll, selectNone, selectHome, handleToggle } = contextValues;
+
+    const [search, setSearch] = useState("");
+
+    const query = normalizeSearch(search.trim());
+    const shownLocations = query ? locations.filter(l => matchesSearch(l, query)) : locations;
+
+    return <FilterFieldset legend="Location">
+        <QuickFilters homeLocations={!filtersReady || homeLocations.length != 0} disabled={!filtersReady} selectAll={selectAll} selectHome={selectHome} selectNone={selectNone} />
+
+        {
+            !filtersReady ? <LoadingMessage>Loading locations…</LoadingMessage> : <>
+                {
+                    // Home locations, if any
+                    homeLocations.map(({ name }) => <FilterLabel key={name} label={name} checked={isLocationChecked(name)} onToggle={handleToggle} />)
+                }
+
+                {
+                    // Show divider only if there are home and other locations
+                    homeLocations.length && locations.length ? <hr className="border-gray-300 dark:border-gray-700 my-3" /> : <></>
+                }
+
+                {
+                    // Other locations, if any, with a search box
+                    locations.length ? <>
+                        <label className="input input-sm w-full bg-white border-gray-300 dark:bg-gray-900 dark:border-gray-600 text-gray-900 dark:text-white mb-1">
+                            <svg className="h-[1em] opacity-50" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                                <circle cx="11" cy="11" r="8" />
+                                <path d="m21 21-4.3-4.3" />
+                            </svg>
+                            <input type="search" placeholder="Search by name or city" value={search} onChange={e => setSearch(e.target.value)} />
+                        </label>
+
+                        {
+                            shownLocations.length
+                                ? shownLocations.map(({ name }) => <FilterLabel key={name} label={name} checked={isLocationChecked(name)} onToggle={handleToggle} />)
+                                : <span className="text-gray-500 dark:text-gray-400">No matching locations</span>
+                        }
+                    </> : <></>
+                }
+            </>
+        }
+    </FilterFieldset>;
+}
+
+function CategoryFilter() {
+    const contextValues = useContext(GameListingContext)!;
+    const { categories, isCategoryChecked, setCategories, selectAllCategories, selectNoCategories, filtersReady } = contextValues;
+
+    // Group categories by division (ex. M11 → [M11 A, M11 B]), keeping the sorted order
+    const groups = useMemo(() => {
+        const map = new Map<string, string[]>();
+        categories.forEach(category => {
+            const [division] = splitCategory(category);
+            map.set(division, [...(map.get(division) ?? []), category]);
+        });
+        return [...map];
+    }, [categories]);
+
+    const toggleOne = (category: string, value: boolean) => setCategories([category], value);
+
+    return <FilterFieldset legend="Category">
+        <QuickFilters homeLocations={false} disabled={!filtersReady} selectAll={selectAllCategories} selectNone={selectNoCategories} />
+
+        {
+            !filtersReady ? <LoadingMessage>Loading categories…</LoadingMessage> :
+                groups.map(([division, classes]) => {
+                    const checkedCount = classes.filter(isCategoryChecked).length;
+                    const allChecked = checkedCount == classes.length;
+
+                    return <div key={division} className="flex flex-col gap-1">
+                        <FilterLabel
+                            label={division}
+                            checked={allChecked}
+                            indeterminate={checkedCount > 0 && !allChecked}
+                            // Check every class unless they are all checked already
+                            onToggle={() => setCategories(classes, !allChecked)}
+                        />
+                        <div className="ml-6 flex flex-col gap-1">
+                            {classes.map(category => <FilterLabel key={category} label={category} checked={isCategoryChecked(category)} onToggle={toggleOne} />)}
+                        </div>
+                    </div>;
+                })
+        }
+    </FilterFieldset>;
+}
+
+export default function Filters() {
+    if (!useContext(GameListingContext)) return;
 
     return <div className="collapse collapse-arrow border-gray-300 dark:border-gray-700 dark:bg-gray-900 shadow-sm dark:shadow-none border my-4">
         <input type="checkbox" />
@@ -46,35 +163,10 @@ export default function Filters() {
             Filters
         </div>
         <div className="collapse-content">
-            <fieldset className="fieldset bg-gray-50 border-gray-200 dark:bg-gray-800 dark:border-gray-700 rounded-md max-w-md border p-4 max-h-[20rem] overflow-y-scroll">
-                <legend className="fieldset-legend text-gray-600 dark:text-gray-300 px-1">Location</legend>
-
-                <QuickFilters homeLocations={!filtersReady || homeLocations.length != 0}disabled={!filtersReady} selectAll={selectAll} selectHome={selectHome} selectNone={selectNone} />
-
-                {
-                    !filtersReady ? (
-                        // Locations are only known once all games have loaded
-                        <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
-                            <span className="loading loading-spinner loading-sm" />
-                            Loading locations…
-                        </div>
-                    ) : <>
-                        {
-                            // Home locations, if any
-                            homeLocations.map(location => <FilterLabel key={location} location={location} checked={isChecked(location)} onToggle={handleToggle} />
-                            )}
-
-                        {
-                            // Show divider only if there are home and other locations
-                            homeLocations.length && locations.length ? <hr className="border-gray-300 dark:border-gray-700 my-3" /> : <></>}
-
-                        {
-                            // Other locations, if any
-                            locations.map(location => <FilterLabel key={location} location={location} checked={isChecked(location)} onToggle={handleToggle} />
-                            )}
-                    </>
-                }
-            </fieldset>
+            <div className="flex flex-col md:flex-row gap-4">
+                <LocationFilter />
+                <CategoryFilter />
+            </div>
         </div>
     </div>
 }
