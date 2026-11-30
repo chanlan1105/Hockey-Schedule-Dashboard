@@ -1,0 +1,195 @@
+GET https://pub-api.play.spordle.com/api/sp/games
+
+Returns an array of games of the following format:
+[{
+    "date": "2026-11-29",
+    "startTime": "2026-11-30T03:00:00.000Z",
+    "endTime": "2026-11-30T04:30:00.000Z",
+    "timezone": "America/Toronto",
+    "division": "Other",
+    "categoryId": "6f5f76d7-150f-4568-a479-6daf4cf1ab93",
+    "seasonId": "2026-27",
+    "arenaId": 12673,
+    "scheduleId": 198710,
+    "crossGroupId": null,
+    "crossScheduleId": null,
+    "officeId": 6082,
+    "homeTeamId": 232930,
+    "awayTeamId": 185994,
+    "homeTeamComment": null,
+    "awayTeamComment": null,
+    "homeTeamStats": true,
+    "awayTeamStats": true,
+    "status": "Active",
+    "isApproved": true,
+    "isCertified": true,
+    "spectators": null,
+    "actualStartTime": "2026-11-30T03:14:00.000Z",
+    "actualEndTime": "2026-11-30T04:30:00.000Z",
+    "homeDefaultColor": true,
+    "awayDefaultColor": true,
+    "id": 939939,
+    "updatedAt": "2026-11-30T11:24:00.698Z",
+    "category": {
+        "id": "6f5f76d7-150f-4568-a479-6daf4cf1ab93",
+        "name": "Junior D",
+        "divisionId": "f184a861-f620-4a73-8f6c-c972c6470e3e",
+        "gender": "Integrated",
+        "classId": "bd9360e0-f540-4fd8-ab79-cf84b2426c56",
+        "order": 309,
+        "i18n": {
+            "fr": {
+                "name": "Junior D"
+            }
+        },
+        "nameFr": "Junior D",
+        "externalId": "1f026c29-9071-6326-ab42-0666a1a64601",
+        "division": {
+            "id": "f184a861-f620-4a73-8f6c-c972c6470e3e",
+            "name": "Junior",
+            "shortName": "Junior",
+            "order": 23,
+            "i18n": {
+                "fr": {
+                    "name": "Junior",
+                    "shortName": "Junior"
+                }
+            }
+        },
+        "class": {
+            "id": "bd9360e0-f540-4fd8-ab79-cf84b2426c56",
+            "name": "D",
+            "shortName": "D",
+            "order": 9,
+            "i18n": {
+                "fr": {
+                    "name": "D"
+                }
+            }
+        }
+    },
+    "teamStats": [
+        {
+            "gameId": 939939,
+            "teamId": 232930,
+            "schemaId": "8f056ea1-457e-4fc6-b9f7-86e4e04eb058",
+            "id": 1619891,
+            "pk": 3,
+            "pim": 18,
+            "pko": 4,
+            "ppg": 3,
+            "ppo": 7,
+            "points": 2,
+            "goalFor": 7,
+            "shotFor": null,
+            "pointsPct": 1,
+            "gameResult": "win",
+            "goalAgainst": 2,
+            "shotAgainst": null,
+            "winLossType": "regulation",
+            "sportsmanship": 1,
+            "sportsmanshipPim": {
+                "totalPim": 16,
+                "regularTimePim": 16
+            },
+            "penaltyOccurrences": 5
+        },
+        {
+            "gameId": 939939,
+            "teamId": 185994,
+            "schemaId": "8f056ea1-457e-4fc6-b9f7-86e4e04eb058",
+            "id": 1619892,
+            "pk": 4,
+            "pim": 24,
+            "pko": 7,
+            "ppg": 1,
+            "ppo": 4,
+            "points": 0,
+            "goalFor": 2,
+            "shotFor": null,
+            "pointsPct": 0.333,
+            "gameResult": "loss",
+            "goalAgainst": 7,
+            "shotAgainst": null,
+            "winLossType": "regulation",
+            "sportsmanship": 1,
+            "sportsmanshipPim": {
+                "totalPim": 14,
+                "regularTimePim": 14
+            },
+            "penaltyOccurrences": 8
+        }
+    ],
+    "homeTeam": {
+        "name": "ÉLITES EST -1 MONTRÉAL",
+        "shortName": "ÉLITES EST -1 MONTRÉAL",
+        "division": "Other",
+        "gender": "Integrated",
+        "categoryId": "6f5f76d7-150f-4568-a479-6daf4cf1ab93",
+        "seasonId": "2026-27",
+        "logoId": null,
+        "externalId": "1f1c7c2a-1ef5-69a6-9fee-06ffe9cda323",
+        "isPublic": true,
+        "isSanctioned": true,
+        "homeColor": null,
+        "awayColor": null,
+        "id": 232930,
+        "createdAt": "2026-10-14T11:30:18.000Z",
+        "updatedAt": "2026-11-11T15:10:20.830Z",
+        "officeId": 6085,
+        "logoUrl": "https://d1yykh3c16sa22.cloudfront.net/organizations/1ef24db2-7508-6c42-94a1-02278fe9e5d9/logos/small/1f06649e-1e87-6e06-a61c-0207247345f5.jpg"
+    },
+    "awayTeam": {
+        "name": "DEVILS M.R.O.",
+        "shortName": "DEVILS M.R.O.",
+        "division": "Other",
+        "gender": "Integrated",
+        "categoryId": "6f5f76d7-150f-4568-a479-6daf4cf1ab93",
+        "seasonId": "2026-27",
+        "logoId": null,
+        "externalId": "1f163373-0e28-667e-8873-0661dc1be379",
+        "isPublic": true,
+        "isSanctioned": true,
+        "homeColor": null,
+        "awayColor": null,
+        "id": 185994,
+        "createdAt": "2026-06-08T12:40:13.000Z",
+        "updatedAt": "2026-11-21T21:29:59.007Z",
+        "officeId": 5927,
+        "logoUrl": "https://d1yykh3c16sa22.cloudfront.net/organizations/1eb79337-26da-6b80-929c-06ba8f7ba4e0/logos/1ebc017d-d85a-6ff0-807a-06213da53fb2.png"
+    },
+    "externalProviders": [],
+    "surface": {
+        "venueId": "8cb7a9db-1503-4ab1-8969-f3933eca937d",
+        "parentId": null,
+        "name": "Glace 1",
+        "fraction": null,
+        "alias": null,
+        "timezone": "America/Toronto",
+        "sports": [
+            "Hockey"
+        ],
+        "type": "Ice",
+        "size": "M",
+        "path": "12673",
+        "externalId": "7502a1c8-89af-41c0-b55e-9a6c85534a91",
+        "id": 12673,
+        "venue": {
+            "id": "8cb7a9db-1503-4ab1-8969-f3933eca937d",
+            "name": "Aréna Clément-Jetté",
+            "address": "8780 Av. Dubuisson",
+            "city": "Montréal",
+            "region": "QC",
+            "postalCode": "H1L 2W5",
+            "country": "Canada",
+            "alias": null,
+            "timezone": "America/Toronto",
+            "externalId": "90f77e6c-9a14-4182-a195-73d8eff3843f"
+        }
+    },
+    "isLive": false,
+    "score": {
+        "185994": 2,
+        "232930": 7
+    }
+}]
