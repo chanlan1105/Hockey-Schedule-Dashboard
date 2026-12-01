@@ -1,4 +1,4 @@
-import { FlatGameDataFields, formatCategory, GameDataFields, LocationInfo, ScoresheetsAPI_Fields, scoresheetsTournaments, spordlePageLeagues } from "@/lib/gameListing";
+import { compareCategories, FlatGameDataFields, formatCategory, GameDataFields, LocationInfo, ScoresheetsAPI_Fields, scoresheetsTournaments, spordlePageLeagues } from "@/lib/gameListing";
 import { API_timeSelector, InternalTimeSelector } from "@/lib/timeSelector";
 import { Suspense } from "react";
 import { GameRows, LoadComplete, SkeletonRows } from "./GameTable";
@@ -252,7 +252,7 @@ async function fetchSpordleWindow(dateRange: string[], leagues: spordlePageLeagu
             date_time: dayjs(d.startTime),
             gameNumber: d.number,
             divisionName: d.category.i18n.fr.name.split(" ")[0],
-            levelName: `${d.category.i18n.fr.name.split(" ")[1]}${d.category.gender.toLowerCase() == "female" ? " F." : ""}`,
+            levelName: [d.category.i18n.fr.name.split(" ")[1], d.category.gender.toLowerCase() == "female" ? "F." : ""].filter(Boolean).join(" "),
             locationName: d.surface.alias ?? `${d.surface.venue.name.replace(/ar(e|é)na /i, "")} ${d.surface.name.replace(/glace /i, "")}`,
             locationCity: d.surface.venue?.city ?? undefined,
             awayTeamName: d.awayTeam?.shortName,
@@ -311,7 +311,7 @@ async function GameChunk({ sources, timeSelector, index, after }: { sources: Gam
         const locations: LocationInfo[] = [...cities.keys()].sort().map(name => ({ name, city: cities.get(name) }));
 
         const categories = [...new Set(allGames.map(({ divisionName, levelName }) => formatCategory(divisionName, levelName)))]
-            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+            .sort(compareCategories);
 
         return <>
             <GameRows gameDataJSON={games} />

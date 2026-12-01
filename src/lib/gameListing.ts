@@ -109,8 +109,10 @@ export function isHomeLocation(location: string) {
 /**
  * @returns The displayed category of a game, ex. `M11 B` or `M18 AA F.`
  */
-export function formatCategory(divisionName: string, levelName: string) {
-    return `${divisionName.replace("oins de ", "").replace(" ans", "")} ${levelName}`;
+export function formatCategory(divisionName: string, className: string) {
+    const division = divisionName.replace("oins de ", "").replace(" ans", "");
+    // A division without a class (ex. M9) has no class name, so omit the trailing space
+    return [division, className].filter(Boolean).join(" ");
 }
 
 /**
@@ -119,6 +121,57 @@ export function formatCategory(divisionName: string, levelName: string) {
 export function splitCategory(category: string): [string, string] {
     const i = category.indexOf(" ");
     return i == -1 ? [category, ""] : [category.slice(0, i), category.slice(i + 1)];
+}
+
+/**
+ * @returns A sort key for a division: `M` divisions by number, then Junior, then Senior, then any other division alphabetically
+ */
+function divisionRank(division: string): [number, number] {
+    const m = /^M(\d{1,2})$/.exec(division);
+    if (m) return [0, Number(m[1])];
+    if (division == "Junior") return [1, 0];
+    if (division == "Senior") return [2, 0];
+    return [3, 0];
+}
+
+/**
+ * @returns The parts of a class used for sorting, ex. `AA F.` → `{ letters: "AA", female: true }`
+ */
+function parseClass(cls: string) {
+    return {
+        letters: cls.replace(/ ?F\.$/, ""),
+        female: /(^| )F\.$/.test(cls)
+    };
+}
+
+/**
+ * Comparator for the classes of one division. Divisions with no class (ex. `M9`) come first,
+ * then triple, double and single letters, mixed before female, then sorted alphabetically.
+ */
+function compareClasses(a: string, b: string) {
+    const x = parseClass(a);
+    const y = parseClass(b);
+
+    return Number(x.letters != "") - Number(y.letters != "")
+        || y.letters.length - x.letters.length
+        || Number(x.female) - Number(y.female)
+        || x.letters.localeCompare(y.letters);
+}
+
+/**
+ * Comparator for displayed categories, ex. `M9`, `M11 AAA`, `Junior AA F.`.
+ * Orders by division (see `divisionRank`), then by class (see `compareClasses`).
+ */
+export function compareCategories(a: string, b: string) {
+    const [divisionA, classA] = splitCategory(a);
+    const [divisionB, classB] = splitCategory(b);
+    const [groupA, numberA] = divisionRank(divisionA);
+    const [groupB, numberB] = divisionRank(divisionB);
+
+    return groupA - groupB
+        || numberA - numberB
+        || divisionA.localeCompare(divisionB, undefined, { numeric: true })
+        || compareClasses(classA, classB);
 }
 
 /**
