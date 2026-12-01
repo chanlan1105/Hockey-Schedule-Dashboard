@@ -125,6 +125,15 @@ function CategoryFilter() {
 
     const toggleOne = (category: string, value: boolean) => setCategories([category], value);
 
+    // Divisions are collapsed by default; this holds the ones that have been expanded
+    const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+    const toggleExpanded = (division: string) => setExpanded(prev => {
+        const next = new Set(prev);
+        if (next.has(division)) next.delete(division);
+        else next.add(division);
+        return next;
+    });
+
     return <FilterFieldset legend="Category">
         <QuickFilters homeLocations={false} disabled={!filtersReady} selectAll={selectAllCategories} selectNone={selectNoCategories} />
 
@@ -133,18 +142,34 @@ function CategoryFilter() {
                 groups.map(([division, classes]) => {
                     const checkedCount = classes.filter(isCategoryChecked).length;
                     const allChecked = checkedCount == classes.length;
+                    const isExpanded = expanded.has(division);
 
                     return <div key={division} className="flex flex-col gap-1">
-                        <FilterLabel
-                            label={division}
-                            checked={allChecked}
-                            indeterminate={checkedCount > 0 && !allChecked}
-                            // Check every class unless they are all checked already
-                            onToggle={() => setCategories(classes, !allChecked)}
-                        />
-                        <div className="ml-6 flex flex-col gap-1">
-                            {classes.map(category => <FilterLabel key={category} label={category} checked={isCategoryChecked(category)} onToggle={toggleOne} />)}
+                        <div className="flex items-center gap-1">
+                            <FilterLabel
+                                label={division}
+                                checked={allChecked}
+                                indeterminate={checkedCount > 0 && !allChecked}
+                                // Check every class unless they are all checked already
+                                onToggle={() => setCategories(classes, !allChecked)}
+                            />
+                            <button
+                                type="button"
+                                aria-expanded={isExpanded}
+                                aria-label={`${isExpanded ? "Collapse" : "Expand"} ${division}`}
+                                onClick={() => toggleExpanded(division)}
+                                className="w-6 h-6 shrink-0 inline-flex items-center justify-center rounded text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 cursor-pointer"
+                            >
+                                <svg className={`w-4 h-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="m6 9 6 6 6-6" />
+                                </svg>
+                            </button>
                         </div>
+                        {
+                            isExpanded && <div className="ml-6 flex flex-col gap-1">
+                                {classes.map(category => <FilterLabel key={category} label={category} checked={isCategoryChecked(category)} onToggle={toggleOne} />)}
+                            </div>
+                        }
                     </div>;
                 })
         }
